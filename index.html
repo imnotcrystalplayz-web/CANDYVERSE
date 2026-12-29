@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#211044">
+  <meta name="description" content="Explore magical candy worlds in CANDYVERSE, an original match-three puzzle adventure.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <title>CANDYVERSE — A Sweet Puzzle Adventure</title>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="CANDYVERSE home"><span class="brand-mark">✦</span><span>CANDY<span>VERSE</span></span></a>
+      <div class="wallet"><span>✧</span><strong id="coin-count">0</strong><span class="wallet-label">COINS</span></div>
+    </header>
+
+    <section id="home-screen" class="screen home-screen">
+      <div class="hero">
+        <div class="spark spark-one">✦</div><div class="spark spark-two">✧</div>
+        <p class="eyebrow">A LITTLE MAGIC IN EVERY MATCH</p>
+        <h1>Welcome to<br><span>CANDYVERSE</span></h1>
+        <p class="hero-copy">Swap, match and explore a universe made of sweets.</p>
+        <div class="hero-candy" aria-hidden="true"><span>🍓</span><span>🍋</span><span>🍇</span><span>🍊</span><span>🫐</span></div>
+        <button id="play-button" class="primary-button">PLAY ADVENTURE <span>→</span></button>
+      </div>
+      <div class="home-grid">
+        <button class="menu-card" data-open="worlds"><span class="menu-icon">🗺️</span><span><b>Worlds</b><small>Explore the map</small></span><span class="chevron">›</span></button>
+        <button class="menu-card" data-open="shop"><span class="menu-icon">🛍️</span><span><b>Sweet Shop</b><small>Upgrades & goodies</small></span><span class="chevron">›</span></button>
+      </div>
+      <p class="tiny-note">Your adventure saves automatically on this device.</p>
+    </section>
+
+    <section id="game-screen" class="screen game-screen hidden">
+      <div class="game-heading">
+        <button class="round-button" id="home-button" aria-label="Back home">⌂</button>
+        <div><p class="eyebrow" id="world-name">STRAWBERRY MEADOWS</p><h2>Level <span id="level-number">1</span></h2></div>
+        <div class="level-pill">★ <span id="level-stars">0</span></div>
+      </div>
+      <div class="mission-card">
+        <div><small>YOUR MISSION</small><strong>Collect <span id="goal-count">20</span> candies</strong></div>
+        <div class="progress-track"><div id="goal-progress" class="progress-fill"></div></div>
+        <div class="mission-numbers"><span id="collected-count">0</span><span id="goal-total">20</span></div>
+      </div>
+      <div class="stats-row">
+        <div class="stat"><small>MOVES</small><strong id="moves-count">25</strong></div>
+        <div class="stat score-stat"><small>SCORE</small><strong id="score-count">0</strong></div>
+        <button class="boost-button" id="boost-button"><span>🌈</span><small>BOOST</small></button>
+      </div>
+      <div class="board-wrap"><div id="board" class="board" role="grid" aria-label="Candy match game board"></div></div>
+      <p id="game-message" class="game-message" aria-live="polite">Match 3 or more candies!</p>
+      <div class="game-actions"><button id="shuffle-button" class="secondary-button">↻ SHUFFLE <small>500 coins</small></button><button id="pause-button" class="secondary-button">Ⅱ PAUSE</button></div>
+    </section>
+
+    <section id="worlds-screen" class="screen sub-screen hidden">
+      <div class="sub-heading"><button class="round-button" data-back>‹</button><div><p class="eyebrow">YOUR JOURNEY</p><h2>Candy Worlds</h2></div></div>
+      <div id="world-list" class="world-list"></div>
+    </section>
+
+    <section id="shop-screen" class="screen sub-screen hidden">
+      <div class="sub-heading"><button class="round-button" data-back>‹</button><div><p class="eyebrow">SPEND YOUR SWEET LOOT</p><h2>Sweet Shop</h2></div></div>
+      <div class="shop-balance">✧ <strong id="shop-coins">0</strong> coins</div>
+      <div id="shop-list" class="shop-list"></div>
+    </section>
+
+    <section id="result-screen" class="screen result-screen hidden">
+      <div class="result-symbol" id="result-symbol">★</div><p class="eyebrow" id="result-eyebrow">LEVEL COMPLETE</p><h2 id="result-title">Sweet victory!</h2>
+      <p id="result-copy">You made the meadow sparkle.</p>
+      <div class="result-reward"><span>✧</span><strong id="reward-count">+100</strong><small>COINS EARNED</small></div>
+      <button id="next-button" class="primary-button">CONTINUE <span>→</span></button>
+      <button id="retry-button" class="text-button">TRY AGAIN</button>
+    </section>
+    <footer class="footer"><span>✦</span> MADE OF SUGAR, SPARKLES & STRATEGY <span>✦</span></footer>
+  </main>
+  <script src="./game.js" defer></script>
+</body>
+</html>
