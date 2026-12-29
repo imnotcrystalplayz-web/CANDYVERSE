@@ -111,7 +111,7 @@
     const cell=e.target.closest(".candy");
     if(!cell||!gameActive||paused||busy)return;
     pointerStart={index:Number(cell.dataset.index),x:e.clientX,y:e.clientY};
-    try{boardElement.setPointerCapture(e.pointerId);}catch{}
+    try{cell.setPointerCapture(e.pointerId);}catch{}
   });
   boardElement.addEventListener("pointerup",e=>{
     if(!pointerStart)return;
