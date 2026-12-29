@@ -86,10 +86,10 @@
     if(!matches().length){
       if(first&&second){
         first.style.transform="";second.style.transform="";
-        first.classList.add("swap-rejected");second.classList.add("swap-rejected");
       }
       $("game-message").textContent="No match — try another swap!";
-      await sleep(240);
+      await sleep(180);
+      [board[a],board[b]]=[board[b],board[a]];
       render();busy=false;return;
     }
     moves--;render();$("game-message").textContent="Sweet match!";
@@ -111,6 +111,7 @@
     const cell=e.target.closest(".candy");
     if(!cell||!gameActive||paused||busy)return;
     pointerStart={index:Number(cell.dataset.index),x:e.clientX,y:e.clientY};
+    try{boardElement.setPointerCapture(e.pointerId);}catch{}
   });
   boardElement.addEventListener("pointerup",e=>{
     if(!pointerStart)return;
