@@ -1,0 +1,14 @@
+{
+  "name": "CANDYVERSE — A Sweet Puzzle Adventure",
+  "short_name": "CANDYVERSE",
+  "description": "Swap, match and explore magical candy worlds.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#170d2c",
+  "theme_color": "#211044",
+  "icons": [
+    {"src":"./assets/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}
