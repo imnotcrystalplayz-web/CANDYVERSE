@@ -6,7 +6,7 @@
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 /* Smooth candy movement and match feedback */
 .board{touch-action:none;user-select:none;-webkit-user-select:none}
-.candy{position:relative;will-change:transform;transition:transform .17s cubic-bezier(.2,.8,.2,1),filter .17s,box-shadow .17s;animation:candy-enter .2s ease-out both}
+.candy{position:relative;will-change:transform;transition:transform .17s cubic-bezier(.2,.8,.2,1),filter .17s,box-shadow .17s}
 .candy.matched{animation:candy-pop .19s ease-in forwards;pointer-events:none}
 .candy.swap-rejected{animation:swap-nope .22s ease}
 .candy.selected{box-shadow:0 0 0 3px #ffe48a,inset 0 1px 2px #ffffff55,0 3px 0 #160d29}
