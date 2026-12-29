@@ -19,7 +19,7 @@
   let save;
   try { save = {...fresh(),...JSON.parse(localStorage.getItem("candyverse-save")||"{}")}; } catch { save=fresh(); }
   save.upgrades={...fresh().upgrades,...(save.upgrades||{})};
-  let board=[],selected=-1,moves=25,score=0,collected=0,goal=20,paused=false,boostUsed=false,gameActive=false;
+  let board=[],selected=-1,moves=25,score=0,collected=0,goal=20,paused=false,boostUsed=false,gameActive=false,busy=false,pointerStart=null,suppressClick=false;
   const rand=()=>Math.floor(Math.random()*CANDIES.length);
   const saveGame=()=>{localStorage.setItem("candyverse-save",JSON.stringify(save));updateWallet();};
   const updateWallet=()=>{$("coin-count").textContent=save.coins.toLocaleString();$("shop-coins").textContent=save.coins.toLocaleString();};
@@ -47,8 +47,8 @@
     const el=$("board");el.innerHTML="";
     board.forEach((v,i)=>{
       const btn=document.createElement("button");btn.className="candy"+(i===selected?" selected":"")+(v<0?" empty":"");
-      btn.textContent=v<0?"":CANDIES[v];btn.setAttribute("role","gridcell");btn.setAttribute("aria-label",v<0?"Empty":CANDIES[v]);
-      btn.addEventListener("click",()=>tap(i));el.appendChild(btn);
+      btn.textContent=v<0?"":CANDIES[v];btn.dataset.index=i;btn.setAttribute("role","gridcell");btn.setAttribute("aria-label",v<0?"Empty":CANDIES[v]);
+      btn.addEventListener("click",()=>{if(suppressClick){suppressClick=false;return;}tap(i);});el.appendChild(btn);
     });
     $("moves-count").textContent=moves;$("score-count").textContent=score.toLocaleString();
     $("collected-count").textContent=collected;$("goal-count").textContent=goal;$("goal-total").textContent=goal;
@@ -61,7 +61,7 @@
   const clearMatches=async()=>{
     let chain=0,hit=matches();
     while(hit.length){
-      chain++;hit.forEach(i=>board[i]=-1);collected+=hit.length;score+=hit.length*60*chain;
+      chain++;hit.forEach(i=>$("board").children[i]?.classList.add("matched"));await sleep(190);hit.forEach(i=>board[i]=-1);collected+=hit.length;score+=hit.length*60*chain;
       render();await sleep(150);
       for(let c=0;c<8;c++){
         let write=7;
@@ -71,19 +71,61 @@
       render();await sleep(130);hit=matches();
     }
   };
-  const tap=async i=>{
-    if(!gameActive||paused||board[i]<0)return;
-    if(selected<0){selected=i;render();return;}
-    if(selected===i){selected=-1;render();return;}
-    if(!adjacent(selected,i)){selected=i;render();return;}
-    const a=selected,b=i;selected=-1;[board[a],board[b]]=[board[b],board[a]];
-    if(!matches().length){[board[a],board[b]]=[board[b],board[a]];$("game-message").textContent="That swap needs a match!";render();return;}
+  const attemptSwap=async(a,b)=>{
+    if(busy||!gameActive||paused||!adjacent(a,b)||board[a]<0||board[b]<0)return;
+    busy=true;selected=-1;
+    const cells=$("board").children,first=cells[a],second=cells[b];
+    if(first&&second){
+      const ra=first.getBoundingClientRect(),rb=second.getBoundingClientRect();
+      first.style.transform=`translate(${rb.left-ra.left}px,${rb.top-ra.top}px) scale(1.04)`;
+      second.style.transform=`translate(${ra.left-rb.left}px,${ra.top-rb.top}px) scale(1.04)`;
+      first.style.zIndex=second.style.zIndex="2";
+    }
+    await sleep(170);
+    [board[a],board[b]]=[board[b],board[a]];
+    if(!matches().length){
+      if(first&&second){
+        first.style.transform="";second.style.transform="";
+        first.classList.add("swap-rejected");second.classList.add("swap-rejected");
+      }
+      $("game-message").textContent="No match — try another swap!";
+      await sleep(240);
+      render();busy=false;return;
+    }
     moves--;render();$("game-message").textContent="Sweet match!";
     await clearMatches();
+    busy=false;
     if(collected>=goal){finish(true);return;}
     if(moves<=0){finish(false);return;}
     render();
   };
+  const tap=async i=>{
+    if(!gameActive||paused||busy||board[i]<0)return;
+    if(selected<0){selected=i;render();return;}
+    if(selected===i){selected=-1;render();return;}
+    if(!adjacent(selected,i)){selected=i;render();return;}
+    const a=selected;await attemptSwap(a,i);
+  };
+  const boardElement=$("board");
+  boardElement.addEventListener("pointerdown",e=>{
+    const cell=e.target.closest(".candy");
+    if(!cell||!gameActive||paused||busy)return;
+    pointerStart={index:Number(cell.dataset.index),x:e.clientX,y:e.clientY};
+  });
+  boardElement.addEventListener("pointerup",e=>{
+    if(!pointerStart)return;
+    const start=pointerStart;pointerStart=null;
+    const dx=e.clientX-start.x,dy=e.clientY-start.y;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<22)return;
+    let target=start.index;
+    if(Math.abs(dx)>Math.abs(dy)){
+      const col=start.index%8;if(dx>0&&col<7)target++;else if(dx<0&&col>0)target--;
+    }else{
+      const row=Math.floor(start.index/8);if(dy>0&&row<7)target+=8;else if(dy<0&&row>0)target-=8;
+    }
+    if(target!==start.index){e.preventDefault();suppressClick=true;attemptSwap(start.index,target);}
+  });
+  boardElement.addEventListener("pointercancel",()=>{pointerStart=null;});
   const startLevel=()=>{
     goal=20+Math.min(30,Math.floor((save.level-1)/4)*2);moves=25+save.upgrades.moves*3;score=0;collected=0;selected=-1;paused=false;boostUsed=false;gameActive=true;
     makeBoard();while(matches().length)makeBoard();
