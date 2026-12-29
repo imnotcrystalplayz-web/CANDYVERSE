@@ -63,12 +63,61 @@
     while(hit.length){
       chain++;hit.forEach(i=>$("board").children[i]?.classList.add("matched"));await sleep(190);hit.forEach(i=>board[i]=-1);collected+=hit.length;score+=hit.length*60*chain;
       render();await sleep(150);
+      // Remember where each surviving candy was before gravity moves it.
+      const boardEl=$("board"),oldRects=new Map(),sourceForDest=new Map();
+      for(let i=0;i<64;i++){
+        if(board[i]>=0){
+          const cell=boardEl.children[i];
+          if(cell)oldRects.set(i,cell.getBoundingClientRect());
+        }
+      }
       for(let c=0;c<8;c++){
         let write=7;
-        for(let r=7;r>=0;r--){const v=board[r*8+c];if(v>=0){board[write*8+c]=v;write--;}}
+        for(let r=7;r>=0;r--){
+          const source=r*8+c,v=board[source];
+          if(v>=0){
+            const dest=write*8+c;
+            board[dest]=v;
+            sourceForDest.set(dest,source);
+            write--;
+          }
+        }
         while(write>=0)board[write--*8+c]=rand();
       }
-      render();await sleep(130);hit=matches();
+      render();
+      const cells=boardEl.children;
+      for(let dest=0;dest<64;dest++){
+        const cell=cells[dest];
+        if(!cell||board[dest]<0)continue;
+        const source=sourceForDest.get(dest),newRect=cell.getBoundingClientRect();
+        cell.style.transition="none";
+        if(source!==undefined&&oldRects.has(source)){
+          const oldRect=oldRects.get(source);
+          cell.style.transform=`translate(${oldRect.left-newRect.left}px,${oldRect.top-newRect.top}px)`;
+        }else{
+          const row=Math.floor(dest/8);
+          cell.style.transform=`translateY(-${(row+1)*(newRect.height+4)}px)`;
+          cell.style.opacity="0";
+        }
+      }
+      void boardEl.offsetHeight;
+      requestAnimationFrame(()=>{
+        for(const cell of cells){
+          if(!cell||cell.classList.contains("empty"))continue;
+          cell.style.transition="transform 420ms cubic-bezier(.2,.75,.25,1), opacity 320ms ease";
+          cell.style.transform="translate(0,0)";
+          cell.style.opacity="1";
+        }
+        setTimeout(()=>{
+          for(const cell of cells){
+            if(!cell)continue;
+            cell.style.transition="";
+            cell.style.transform="";
+            cell.style.opacity="";
+          }
+        },440);
+      });
+      await sleep(450);hit=matches();
     }
   };
   const attemptSwap=async(a,b)=>{
