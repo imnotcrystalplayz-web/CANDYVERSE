@@ -44,12 +44,20 @@
     return [...found];
   };
   const render=()=>{
-    const el=$("board");el.innerHTML="";
-    board.forEach((v,i)=>{
-      const btn=document.createElement("button");btn.className="candy"+(i===selected?" selected":"")+(v<0?" empty":"");
-      btn.textContent=v<0?"":CANDIES[v];btn.dataset.index=i;btn.setAttribute("role","gridcell");btn.setAttribute("aria-label",v<0?"Empty":CANDIES[v]);
-      btn.addEventListener("click",()=>{if(performance.now()<suppressClickUntil)return;tap(i);});el.appendChild(btn);
-    });
+    const el=$("board");
+    while(el.children.length<64){
+      const i=el.children.length,btn=document.createElement("button");
+      btn.className="candy";btn.dataset.index=i;btn.setAttribute("role","gridcell");
+      btn.addEventListener("click",()=>{if(performance.now()<suppressClickUntil)return;tap(Number(btn.dataset.index));});
+      el.appendChild(btn);
+    }
+    for(let i=0;i<64;i++){
+      const btn=el.children[i],v=board[i];
+      btn.dataset.index=i;
+      btn.className="candy"+(i===selected?" selected":"")+(v<0?" empty":"");
+      btn.textContent=v<0?"":CANDIES[v];
+      btn.setAttribute("aria-label",v<0?"Empty":CANDIES[v]);
+    }
     $("moves-count").textContent=moves;$("score-count").textContent=score.toLocaleString();
     $("collected-count").textContent=collected;$("goal-count").textContent=goal;$("goal-total").textContent=goal;
     $("goal-progress").style.width=Math.min(100,collected/goal*100)+"%";
@@ -63,57 +71,50 @@
     while(hit.length){
       chain++;hit.forEach(i=>$("board").children[i]?.classList.add("matched"));await sleep(190);hit.forEach(i=>board[i]=-1);collected+=hit.length;score+=hit.length*60*chain;
       render();await sleep(150);
-      // Remember where each surviving candy was before gravity moves it.
-      const boardEl=$("board"),oldRects=new Map(),sourceForDest=new Map();
-      for(let i=0;i<64;i++){
-        if(board[i]>=0){
-          const cell=boardEl.children[i];
-          if(cell)oldRects.set(i,cell.getBoundingClientRect());
-        }
-      }
+      // Calculate gravity first, then animate the existing grid cells in place.
+      const boardEl=$("board"),sourceForDest=new Map(),oldValues=board.slice();
+      const next=board.slice();
       for(let c=0;c<8;c++){
         let write=7;
         for(let r=7;r>=0;r--){
-          const source=r*8+c,v=board[source];
+          const source=r*8+c,v=oldValues[source];
           if(v>=0){
             const dest=write*8+c;
-            board[dest]=v;
-            sourceForDest.set(dest,source);
-            write--;
+            next[dest]=v;sourceForDest.set(dest,source);write--;
           }
         }
-        while(write>=0)board[write--*8+c]=rand();
+        while(write>=0)next[write--*8+c]=rand();
       }
-      render();
-      const cells=boardEl.children;
+      const cells=[...boardEl.children],rects=cells.map(cell=>cell.getBoundingClientRect());
+      board=next;
+      // Update the candy faces without replacing any DOM nodes.
       for(let dest=0;dest<64;dest++){
-        const cell=cells[dest];
-        if(!cell||board[dest]<0)continue;
-        const source=sourceForDest.get(dest),newRect=cell.getBoundingClientRect();
+        const cell=cells[dest],source=sourceForDest.get(dest);
+        const newValue=board[dest];
         cell.style.transition="none";
-        if(source!==undefined&&oldRects.has(source)){
-          const oldRect=oldRects.get(source);
-          cell.style.transform=`translate(${oldRect.left-newRect.left}px,${oldRect.top-newRect.top}px)`;
+        cell.style.transform="translateY(0)";
+        cell.style.opacity="1";
+        cell.textContent=CANDIES[newValue];
+        cell.className="candy";
+        if(source!==undefined){
+          const from=rects[source],to=rects[dest];
+          cell.style.transform=`translate(${from.left-to.left}px,${from.top-to.top}px)`;
         }else{
           const row=Math.floor(dest/8);
-          cell.style.transform=`translateY(-${(row+1)*(newRect.height+4)}px)`;
+          cell.style.transform=`translateY(-${(row+1)*(rects[dest].height+4)}px)`;
           cell.style.opacity="0";
         }
       }
       void boardEl.offsetHeight;
       requestAnimationFrame(()=>{
         for(const cell of cells){
-          if(!cell||cell.classList.contains("empty"))continue;
           cell.style.transition="transform 420ms cubic-bezier(.2,.75,.25,1), opacity 320ms ease";
           cell.style.transform="translate(0,0)";
           cell.style.opacity="1";
         }
         setTimeout(()=>{
           for(const cell of cells){
-            if(!cell)continue;
-            cell.style.transition="";
-            cell.style.transform="";
-            cell.style.opacity="";
+            cell.style.transition="";cell.style.transform="";cell.style.opacity="";
           }
         },440);
       });
