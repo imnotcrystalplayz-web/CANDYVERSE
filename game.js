@@ -19,7 +19,7 @@
   let save;
   try { save = {...fresh(),...JSON.parse(localStorage.getItem("candyverse-save")||"{}")}; } catch { save=fresh(); }
   save.upgrades={...fresh().upgrades,...(save.upgrades||{})};
-  let board=[],selected=-1,moves=25,score=0,collected=0,goal=20,paused=false,boostUsed=false,gameActive=false,busy=false,pointerStart=null,suppressClick=false;
+  let board=[],selected=-1,moves=25,score=0,collected=0,goal=20,paused=false,boostUsed=false,gameActive=false,busy=false,pointerStart=null,suppressClickUntil=0;
   const rand=()=>Math.floor(Math.random()*CANDIES.length);
   const saveGame=()=>{localStorage.setItem("candyverse-save",JSON.stringify(save));updateWallet();};
   const updateWallet=()=>{$("coin-count").textContent=save.coins.toLocaleString();$("shop-coins").textContent=save.coins.toLocaleString();};
@@ -48,7 +48,7 @@
     board.forEach((v,i)=>{
       const btn=document.createElement("button");btn.className="candy"+(i===selected?" selected":"")+(v<0?" empty":"");
       btn.textContent=v<0?"":CANDIES[v];btn.dataset.index=i;btn.setAttribute("role","gridcell");btn.setAttribute("aria-label",v<0?"Empty":CANDIES[v]);
-      btn.addEventListener("click",()=>{if(suppressClick){suppressClick=false;return;}tap(i);});el.appendChild(btn);
+      btn.addEventListener("click",()=>{if(performance.now()<suppressClickUntil)return;tap(i);});el.appendChild(btn);
     });
     $("moves-count").textContent=moves;$("score-count").textContent=score.toLocaleString();
     $("collected-count").textContent=collected;$("goal-count").textContent=goal;$("goal-total").textContent=goal;
@@ -110,21 +110,41 @@
   boardElement.addEventListener("pointerdown",e=>{
     const cell=e.target.closest(".candy");
     if(!cell||!gameActive||paused||busy)return;
-    pointerStart={index:Number(cell.dataset.index),x:e.clientX,y:e.clientY};
+    pointerStart={index:Number(cell.dataset.index),x:e.clientX,y:e.clientY,cell};
     try{cell.setPointerCapture(e.pointerId);}catch{}
+  });
+  boardElement.addEventListener("pointermove",e=>{
+    if(!pointerStart)return;
+    const dx=e.clientX-pointerStart.x,dy=e.clientY-pointerStart.y;
+    if(Math.max(Math.abs(dx),Math.abs(dy))>5){
+      const cell=pointerStart.cell;
+      cell.style.transition="none";
+      cell.style.transform=`translate(${dx}px,${dy}px) scale(1.06)`;
+      cell.style.zIndex="3";
+    }
   });
   boardElement.addEventListener("pointerup",e=>{
     if(!pointerStart)return;
     const start=pointerStart;pointerStart=null;
     const dx=e.clientX-start.x,dy=e.clientY-start.y;
-    if(Math.max(Math.abs(dx),Math.abs(dy))<22)return;
+    const swiped=Math.max(Math.abs(dx),Math.abs(dy))>=22;
+    start.cell.style.transition="none";
+    start.cell.style.transform="";
+    start.cell.style.zIndex="";
+    void start.cell.offsetWidth;
+    start.cell.style.transition="";
+    if(!swiped)return;
     let target=start.index;
     if(Math.abs(dx)>Math.abs(dy)){
       const col=start.index%8;if(dx>0&&col<7)target++;else if(dx<0&&col>0)target--;
     }else{
       const row=Math.floor(start.index/8);if(dy>0&&row<7)target+=8;else if(dy<0&&row>0)target-=8;
     }
-    if(target!==start.index){e.preventDefault();suppressClick=true;attemptSwap(start.index,target);}
+    if(target!==start.index){
+      e.preventDefault();
+      suppressClickUntil=performance.now()+450;
+      attemptSwap(start.index,target);
+    }
   });
   boardElement.addEventListener("pointercancel",()=>{pointerStart=null;});
   const startLevel=()=>{
